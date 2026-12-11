@@ -1,0 +1,18 @@
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Local tooling (Claude Code preview config)
+.claude/
+
+# Personal to-do notes, not part of the site
+GOOGLE-ADS-CHECKLIST.md
+
+# Secrets, should any ever be added
+.env
+.env.*
+*.pem
+*.key
