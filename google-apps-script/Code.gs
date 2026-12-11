@@ -1,5 +1,5 @@
 /**
- * Papa's Lifeline: appointment requests -> Google Sheet
+ * Papas Lifeline: appointment requests -> Google Sheet
  *
  * Paste this whole file into Extensions > Apps Script of your Google Sheet,
  * then deploy it as a Web app (see SETUP-GOOGLE-SHEETS.md).
@@ -67,7 +67,7 @@ function doPost(e) {
 
 // Visiting the web app URL in a browser shows this, which is handy to check it's live.
 function doGet() {
-  return json({ ok: true, message: "Papa's Lifeline booking endpoint is running." });
+  return json({ ok: true, message: "Papas Lifeline booking endpoint is running." });
 }
 
 function getSheet() {

@@ -5,7 +5,7 @@ lands as a new row in your sheet, and you also get an email for each one.
 
 ## 1. Create the sheet
 1. Open https://sheets.new (signed in with the Google account the clinic uses).
-2. Name it something like **Papa's Lifeline – Appointments**.
+2. Name it something like **Papas Lifeline – Appointments**.
 
 You don't need to add any columns. The script creates the headers on the first booking.
 
