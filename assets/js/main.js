@@ -112,8 +112,8 @@
   );
   $$("[data-count]").forEach((el) => countIO.observe(el));
 
-  // Everything below only exists on the home page.
-  if (!$("#txGrid")) return;
+  // Treatments, gallery and reviews only exist on the home page.
+  if ($("#txGrid")) {
 
   /* Treatments toggle */
   const txGrid = $("#txGrid");
@@ -177,18 +177,22 @@
   const auto = () => { clearInterval(timer); timer = setInterval(() => show(idx + 1), 7000); };
   dots.forEach((d, k) => d.addEventListener("click", () => { show(k); auto(); }));
   auto();
+  }
 
   /* Appointment form: saves to Google Sheets, with WhatsApp as a second option */
   const form = $("#apptForm");
+  if (!form) return;
   const note = $("#formNote");
   const submitBtn = $("#submitBtn");
   const success = $("#apptSuccess");
   const endpoint = (form.dataset.endpoint || "").trim();
   const WA_NUMBER = "917349450915";
   const DEFAULT_NOTE = note.textContent;
-  const REQUIRED = ["name", "phone", "service", "date", "branch"];
+  // Only name, phone and branch are required; the date is just checked if someone fills it in.
+  const CHECKED = ["name", "phone", "branch", "date"];
+  const SUBMIT_LABEL = $(".btn__label", submitBtn).textContent;
   const dateInput = form.elements.date;
-  dateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  if (dateInput) dateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   let lastData = null;
 
   const setNote = (text, isError = false) => {
@@ -198,9 +202,11 @@
 
   const validate = () => {
     let ok = true;
-    REQUIRED.forEach((n) => {
+    CHECKED.forEach((n) => {
       const el = form.elements[n];
-      const bad = !el.value.trim() || !el.checkValidity();
+      if (!el || el.type === "hidden") return;
+      const bad = (el.required && !el.value.trim()) || !el.checkValidity();
+      if (bad && el.closest("details")) el.closest("details").open = true;
       el.closest(".field").classList.toggle("is-invalid", bad);
       if (bad) ok = false;
     });
@@ -214,32 +220,37 @@
   const formData = () => Object.fromEntries(new FormData(form));
 
   const openWhatsApp = (f, location) => {
-    track("whatsapp_click", { link_location: location, service: f.service, branch: f.branch });
+    track("whatsapp_click", { link_location: location, service: f.service || "not specified", branch: f.branch || "not specified" });
     metaTrack("Contact", { method: "whatsapp" });
     const lines = [
-      "Hello Papas Lifeline, I'd like to book an appointment.",
-      "",
-      `Name: ${f.name}`,
-      `Phone: ${f.phone}`,
-      f.pet ? `Pet: ${f.pet} (${f.petType})` : `Pet type: ${f.petType}`,
-      `Service: ${f.service}`,
-      `Branch: ${f.branch}`,
-      `Preferred date: ${f.date}`,
-      f.message ? `Notes: ${f.message}` : "",
-    ].filter((l, i) => l || i === 1);
+      f.branch === "Home visit"
+        ? "Hello Papas Lifeline, I'd like to book a home visit for my pet."
+        : "Hello Papas Lifeline, I'd like to book an appointment.",
+      f.name && `Name: ${f.name}`,
+      f.phone && `Phone: ${f.phone}`,
+      f.pet && `Pet: ${f.pet}`,
+      f.petType && `Pet type: ${f.petType}`,
+      f.service && f.service !== "Home visit" && `Service: ${f.service}`,
+      f.branch && f.branch !== "Home visit" && `Branch: ${f.branch}`,
+      f.date && `Preferred date: ${f.date}`,
+      f.message && `Notes: ${f.message}`,
+    ].filter(Boolean);
     window.open(`https://wa.me/${WA_NUMBER}?text=` + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
   };
 
   const setLoading = (on) => {
     submitBtn.disabled = on;
     submitBtn.classList.toggle("is-loading", on);
-    $(".btn__label", submitBtn).textContent = on ? "Sending…" : "Request appointment";
+    $(".btn__label", submitBtn).textContent = on ? "Sending…" : SUBMIT_LABEL;
   };
 
   const showSuccess = (f) => {
-    const when = new Date(f.date + "T00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+    const when = f.date
+      ? " on " + new Date(f.date + "T00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })
+      : "";
+    const what = f.branch === "Home visit" ? "a home visit" : `an appointment at ${f.branch}`;
     $("#successText").textContent =
-      `Thanks, ${f.name.split(" ")[0]}! We've received your request for ${f.service.toLowerCase()} at ${f.branch} on ${when}. ` +
+      `Thanks, ${f.name.split(" ")[0]}! We've received your request for ${what}${when}. ` +
       `Our team will call you on ${f.phone} to confirm.`;
     form.hidden = true;
     success.hidden = false;
@@ -270,10 +281,10 @@
       // A real, saved booking: this is the conversion to count in Google Ads.
       // "appointment_booked" is unique: GA4 enhanced measurement sends its own "form_submit"
       // on every form submit (even empty), so that name cannot be trusted for conversions.
-      const lead = { form_name: "appointment", service: f.service, branch: f.branch, pet_type: f.petType };
+      const lead = { form_name: "appointment", service: f.service || "not specified", branch: f.branch, pet_type: f.petType || "not specified" };
       track("appointment_booked", lead, { analytics: false }); // Tag Manager only; GA4 gets generate_lead
       track("generate_lead", lead);
-      metaTrack("Lead", { content_name: f.service, content_category: f.branch });
+      metaTrack("Lead", { content_name: f.service || "not specified", content_category: f.branch });
     } catch (err) {
       console.error(err);
       setNote("Sorry, we couldn't send your request. Please tap “Send on WhatsApp” or call +91 73494 50915.", true);
@@ -283,7 +294,8 @@
   });
 
   $("#waBtn").addEventListener("click", () => {
-    if (validate()) { setNote(DEFAULT_NOTE); openWhatsApp(formData(), "appointment-form"); }
+    // WhatsApp already gives us their number, so nothing is required here.
+    openWhatsApp(formData(), "appointment-form");
   });
   $("#successWa").addEventListener("click", () => lastData && openWhatsApp(lastData, "appointment-success"));
   $("#bookAnother").addEventListener("click", () => {

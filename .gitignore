@@ -16,3 +16,5 @@ GOOGLE-ADS-CHECKLIST.md
 .env.*
 *.pem
 *.key
+GOOGLE-ADS-CAMPAIGN.md
+originals/
