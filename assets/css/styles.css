@@ -649,3 +649,13 @@ a.float-card:hover .float-card__go { transform: translateX(4px); }
   .brand__text small { font-size: 0.62rem; letter-spacing: 0.1em; }
 }
 @media (min-width: 961px) and (max-width: 1080px) { .nav a[href$="#gallery"] { display: none; } }
+
+/* ---------- Birds & small pets ---------- */
+.nav__extra { display: none; }
+@media (max-width: 960px) { .nav__extra { display: block; } }
+.hero__pets { position: relative; justify-self: center; width: min(100%, 440px); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(180deg, var(--gold) 0%, var(--gold-600) 100%); box-shadow: var(--shadow-lg); color: var(--brown); }
+.hero__pets .ic { position: absolute; stroke-width: 1.1; }
+.hero__pets .ic:nth-child(1) { width: 40%; height: 40%; left: 30%; top: 9%; }
+.hero__pets .ic:nth-child(2) { width: 38%; height: 38%; left: 10%; top: 48%; }
+.hero__pets .ic:nth-child(3) { width: 34%; height: 34%; left: 53%; top: 51%; }
+@media (max-width: 960px) { .hero__pets { width: min(72%, 300px); } }
